@@ -1,0 +1,21 @@
+# configs/transformer_family_holdout.yaml
+# Identical to transformer.yaml except split — cross-family evaluation
+# Run: python train.py --config configs/transformer_family_holdout.yaml
+
+base: configs/transformer.yaml   # inherits everything above
+
+data:
+  csv:      data/metadata/gpcrmd_v2.csv
+  #root_dir: /home/jupyter/raw_chunk_cache/all  # override with --root-dir locally
+  root_dir: /home/persav/git/cs229-md-prediction
+  split: family_holdout          # derives train=family_holdout_train, test=family_holdout_test
+  loader: esmif
+  batch_size: 16
+  num_workers: 4
+  max_frames: 64
+  max_res: 300
+  fp16: true
+
+wandb:
+  project: gpcr-multistate
+  tags: [transformer, esmif, alibi, family_holdout]

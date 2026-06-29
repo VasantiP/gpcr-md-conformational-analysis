@@ -1,0 +1,43 @@
+# Frame permutation experiment — Shuffled train → Shuffled test
+# Frames randomly permuted at load time (every epoch, new permutation).
+# Scientific question: is temporal ordering necessary for performance,
+# or can the model achieve similar AUROC from the distribution of frames alone?
+# Compare AUROC to transformer.yaml baseline (0.802 ± 0.019).
+
+model:
+  name: transformer
+  d_emb: 512
+  d_inner: 128
+  d_model: 128
+  n_heads: 4
+  n_layers: 2
+  dim_ff: 256
+  dropout: 0.3
+  max_len: 512
+  score_hidden: 32
+  alibi: true
+
+data:
+  csv:           gs://cs229-central/data/metadata/gpcrmd_v2.csv
+  root_dir:      gs://cs229-central/data/raw_esmif_chunks
+  split:         protein_holdout
+  loader:        esmif
+  batch_size:    16
+  num_workers:   4
+  max_frames:    64
+  max_res:       300
+  fp16:          true
+  shuffle_frames: frames_only   # randomly permute frames at load time
+
+training:
+  epochs: 80
+  peak_lr: 3.0e-4
+  weight_decay: 1.0e-2
+  warmup_epochs: 8
+  label_smooth: 0.1
+  accum_steps: 1
+  patience: 20
+
+wandb:
+  project: gpcr-multistate
+  tags: [transformer, esmif, protein_holdout, shuffled_train]

@@ -1,0 +1,60 @@
+# CPU-only environment for local development (macOS, Linux without GPU)
+# To create: conda env create -f environment.yml
+# To update: conda env update -f environment.yml --prune
+
+name: md_prediction_cpu
+channels:
+  - conda-forge
+  - defaults
+dependencies:
+  - python=3.10.19
+  - pip=25.3
+
+  # Scientific computing
+  - numpy=1.26.4
+  - scipy=1.15.2
+  - pandas=2.3.3
+
+  # ML
+  - scikit-learn=1.7.2
+
+  # PyTorch CPU
+  # - pytorch>=2.1.0
+  # - torchvision
+  # - torchaudio
+  # - cpuonly
+
+  # MD analysis
+  - mdanalysis=2.9.0
+  - mdtraj=1.10.3
+  - biopython=1.86
+  - netcdf4=1.7.2
+
+  # Visualization
+  - matplotlib=3.10.8
+  - seaborn=0.13.2
+
+  # Jupyter
+  - jupyterlab=4.5.3
+  - ipykernel=7.1.0
+  - ipywidgets=8.1.8
+
+  # Utilities
+  - tqdm=4.67.2
+  - pyyaml=6.0.3
+  - h5py=3.15.1
+  - joblib=1.5.3
+
+  # Development & testing
+  - pytest>=7.0
+  - pytest-cov
+
+  - pip:
+      - lightning>=2.1.0
+      - wandb>=0.16.0
+      - mambapy              # pure PyTorch Mamba — works on CPU
+      - google-cloud-storage
+      - deeptime==0.4.5
+      - pyemma==2.5.12
+      - pathos==0.3.5
+      - python-dotenv

@@ -1,0 +1,45 @@
+# configs/transformer.yaml
+# Run: python train.py --config configs/transformer.yaml
+
+model:
+  name: transformer
+  output_type: logits    # raw logits — uses binary_cross_entropy_with_logits
+  d_inner: 128
+  d_model: 128
+  n_heads: 4
+  n_layers: 2
+  dim_ff: 256
+  dropout: 0.3
+  layer_drop: 0.0
+  causal: false
+  alibi: true            # ALiBi gave best results (0.812 AUROC)
+  score_hidden: 32
+
+data:
+  csv:      data/metadata/gpcrmd_v2.csv
+  #root_dir: /home/jupyter/gcs_mount/data/raw_esmif_chunks  # override with --root-dir locally
+  root_dir: gs://cs229-central/data/raw_esmif_chunks  # for Vertex AI, which has a writable /tmp
+  #root_dir: /home/persav/git/cs229-md-prediction
+  split: protein_holdout       # derives train=protein_holdout_train, test=protein_holdout_test
+  loader: esmif                # key in LOADER_REGISTRY in loaders.py
+  batch_size: 16  # 32
+  num_workers: 2  # down from 4
+  # loader kwargs (passed to load_esmif):
+  max_frames: 64 #  32 -  1/O per chunk
+  max_res: 300
+  fp16: true
+
+training:
+  seed: 42
+  epochs: 80
+  peak_lr:   3.0e-4   # 1.0e-4
+  weight_decay: 1.0e-2
+  warmup_epochs: 8  # 12
+  label_smooth: 0.1
+  accum_steps: 1
+  patience: 20
+  output_dir: gs://cs229-central/checkpoints/transformer
+
+wandb:
+  project: gpcr-multistate
+  tags: [transformer, esmif, alibi, protein_holdout]

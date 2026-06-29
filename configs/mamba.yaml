@@ -1,0 +1,44 @@
+# configs/mamba_v2.yaml
+# Fair comparison against transformer.yaml:
+#   - same dataset (gpcrmd_v2), split, max_frames, max_res, batch_size
+#   - same epochs, patience, label_smooth, accum_steps
+#   - same model size (d_model=128, n_layers=2)
+# Only architecture-specific hyperparameters differ (d_state, d_conv, expand).
+# LR kept at 1e-4 (Mamba typically needs lower LR than Transformer).
+
+model:
+  name: mamba
+  output_type: logits
+  pooling: attention
+  d_model: 128
+  n_layers: 2
+  d_state: 16
+  d_conv: 4
+  expand: 2
+  dropout: 0.3
+  n_res_layers: 1
+  n_res_heads: 4
+
+data:
+  csv:      gs://cs229-central/data/metadata/gpcrmd_v2.csv
+  root_dir: gs://cs229-central/data/raw_esmif_chunks  # for Vertex AI, which has a writable /tmp
+  split: protein_holdout
+  loader: esmif
+  batch_size: 16
+  num_workers: 4
+  max_frames: 64
+  max_res: 300
+  fp16: true
+
+training:
+  epochs: 80
+  peak_lr: 1.0e-4
+  weight_decay: 1.0e-2
+  warmup_epochs: 8
+  label_smooth: 0.1
+  accum_steps: 1
+  patience: 20
+
+wandb:
+  project: gpcr-multistate
+  tags: [mamba, esmif, protein_holdout, v2, fair_comparison]
