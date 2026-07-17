@@ -1,1 +1,1 @@
-"""MD Prediction Package - CS229 Project"""
+"""MD Prediction Package"""

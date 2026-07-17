@@ -36,7 +36,6 @@ except ImportError:
     _WANDB_AVAILABLE = False
 
 from src.data.datamodule import MDTrajectoryDataModule
-from src.data.cache import maybe_cache_chunks
 from src.models.registry import get_model
 from src.training.module import MDClassifierModule
 
@@ -83,27 +82,12 @@ def apply_overrides(cfg: dict, args: argparse.Namespace) -> dict:
 def main(args: argparse.Namespace) -> None:
     cfg  = load_config(args.config)
     cfg  = apply_overrides(cfg, args)
-    seed = cfg.get("training", {}).get("seed", 42)
-    pl.seed_everything(seed, workers=True)
+    pl.seed_everything(cfg.get("training", {}).get("seed", 42), workers=True)
 
     model_cfg    = cfg["model"]
     data_cfg     = cfg["data"]
     train_cfg    = cfg["training"]
     wandb_cfg    = cfg.get("wandb", {})
-
-    # ------------------------------------------------------------------
-    # Data
-    # ------------------------------------------------------------------
-    # Cache chunks to local SSD if root_dir is on a slow filesystem (GCS mount).
-    # This is a no-op if root_dir is already on local disk.
-    if not args.no_cache:
-        data_cfg["root_dir"] = maybe_cache_chunks(
-            data_cfg,
-            local_cache_dir = args.local_cache_dir,
-            force           = args.force_cache,
-        )
-    else:
-        print(f"  Caching disabled — reading directly from {data_cfg.get('root_dir')}")
 
     # Extract known datamodule args; remaining keys become loader_kwargs
     _known = {"split", "loader", "csv", "root_dir",
@@ -120,9 +104,14 @@ def main(args: argparse.Namespace) -> None:
         batch_size      = data_cfg.get("batch_size", 16),
         num_workers     = data_cfg.get("num_workers", 4),
         test_split_name = data_cfg.get("test_split_name"),
+        local_cache_dir = args.local_cache_dir,
+        use_cache       = not args.no_cache,
+        force_cache     = args.force_cache,
         **loader_kwargs,
     )
-    datamodule.setup()
+
+    datamodule.cache_chunks()   # explicit: copy to SSD, report root_dir
+    datamodule.setup()          # then build datasets
 
     # ------------------------------------------------------------------
     # Model — build from registry using config kwargs

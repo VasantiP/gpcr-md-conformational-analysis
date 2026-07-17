@@ -29,7 +29,7 @@ from torch.utils.data import DataLoader
 
 from src.data.dataset import MDChunkDataset
 from src.data.loaders import get_loader
-
+from src.data.cache import maybe_cache_chunks
 
 # ---------------------------------------------------------------------------
 # Split name conventions
@@ -78,6 +78,9 @@ class MDTrajectoryDataModule(pl.LightningDataModule):
         batch_size: int = 16,
         num_workers: int = 4,
         test_split_name: str | None = None,
+        local_cache_dir: str = "/tmp/chunk_cache",
+        use_cache: bool = True,
+        force_cache: bool = False,
         **loader_kwargs,
     ) -> None:
         super().__init__()
@@ -97,6 +100,9 @@ class MDTrajectoryDataModule(pl.LightningDataModule):
         self.num_workers     = num_workers
         self.train_split_val = f"{split}_train"
         self.test_split_val  = test_split_name or f"{split}_test"
+        self.local_cache_dir = local_cache_dir
+        self.use_cache       = use_cache
+        self.force_cache     = force_cache
         self.loader_kwargs   = loader_kwargs
 
         self.train_meta: pd.DataFrame | None = None
@@ -122,6 +128,25 @@ class MDTrajectoryDataModule(pl.LightningDataModule):
     @property
     def n_test(self) -> int:
         return len(self.test_meta) if self.test_meta is not None else 0
+
+    # ------------------------------------------------------------------
+    # cache_chunks
+    #
+    # Cache chunks to local SSD if root_dir is on a slow filesystem (GCS mount).
+    # ------------------------------------------------------------------
+    def cache_chunks(self) -> None:
+        """Copy chunks from a gs:// root_dir to local SSD, and repoint
+        self.root_dir at the local copy.  No-op if caching is disabled or
+        root_dir is already local.  
+        IMPORTANT: Call this function before setup()."""
+        if not self.use_cache:
+            print(f"  Caching disabled — reading directly from {self.root_dir}")
+            return
+        self.root_dir = maybe_cache_chunks(
+            {"root_dir": self.root_dir, "csv": self.csv_path},
+            local_cache_dir = self.local_cache_dir,
+            force           = self.force_cache,
+        )
 
     # ------------------------------------------------------------------
     # Setup
